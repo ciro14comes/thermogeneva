@@ -10,9 +10,13 @@ except ImportError:  # in GitHub Actions le variabili arrivano dai secrets
 
 DB_URL = os.environ.get("SUPABASE_DB_URL")
 
-BASE = "https://vector.sitg.ge.ch/arcgis/rest/services/Hosted"
-IDC_LAYER = f"{BASE}/SCANE_INDICE_MOYENNES_3_ANS/FeatureServer/0"
-FTI_LAYER = f"{BASE}/FTI_PERIMETRE/FeatureServer/0"
+# Il SITG ogni tanto sposta i servizi (a dicembre 2026 l'IDC è uscito dalla cartella "Hosted").
+# Per ogni layer si prova l'indirizzo attuale e poi quelli vecchi: vince il primo che risponde.
+ROOT = "https://vector.sitg.ge.ch/arcgis/rest/services"
+IDC_SERVICES = [f"{ROOT}/SCANE_INDICE_MOYENNES_3_ANS/FeatureServer",
+                f"{ROOT}/Hosted/SCANE_INDICE_MOYENNES_3_ANS/FeatureServer"]
+FTI_SERVICES = [f"{ROOT}/FTI_PERIMETRE/FeatureServer",
+                f"{ROOT}/Hosted/FTI_PERIMETRE/FeatureServer"]
 SRID = 2056
 
 # Confine cantonale (swisstopo swissBOUNDARIES3D, open data © swisstopo) — 25 = Genève

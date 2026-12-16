@@ -14,14 +14,15 @@ from . import checks, config, fetch, load, transform
 def main(dry_run=False, force=False):
     t0 = time.time()
     print("1/5  Controllo schema sorgenti")
-    idc_info = fetch.layer_info(config.IDC_LAYER)
-    fti_info = fetch.layer_info(config.FTI_LAYER)
+    idc_layer, idc_info = fetch.resolve_layer(config.IDC_SERVICES)
+    fti_layer, fti_info = fetch.resolve_layer(config.FTI_SERVICES)
+    idc_fields, fti_fields = fetch.field_map(idc_info), fetch.field_map(fti_info)
     schema_hash = fetch.check_schema(idc_info, config.IDC_REQUIRED) + ":" + \
         fetch.check_schema(fti_info, config.FTI_REQUIRED)
     page = idc_info.get("standardMaxRecordCountNoGeometry") or idc_info.get("maxRecordCount", 2000)
 
     print("2/5  Download attributi IDC")
-    raw_rows = fetch.fetch_attributes(config.IDC_LAYER, config.IDC_FIELDS, page)
+    raw_rows = fetch.fetch_attributes(idc_layer, config.IDC_FIELDS, page, idc_fields)
 
     print("3/5  Pulizia")
     records, stats = transform.clean_idc(raw_rows)
@@ -30,7 +31,7 @@ def main(dry_run=False, force=False):
     print(f"    righe valide {len(records)} | edifici {len(latest)} | scarti {stats}")
 
     print("4/5  Download geometrie (edifici + zone FTI)")
-    geoms = fetch.fetch_geometries(config.IDC_LAYER, [r["objectid"] for r in latest.values()])
+    geoms = fetch.fetch_geometries(idc_layer, [r["objectid"] for r in latest.values()], idc_fields)
     buildings = []
     for r in latest.values():
         b = dict(r)
@@ -38,7 +39,7 @@ def main(dry_run=False, force=False):
         buildings.append(b)
     no_geom = sum(1 for b in buildings if b["geom"] is None)
     zones = []
-    for f in fetch.fetch_features_geojson(config.FTI_LAYER, config.FTI_FIELDS):
+    for f in fetch.fetch_features_geojson(fti_layer, config.FTI_FIELDS, fti_fields):
         z = {k: f["properties"].get(k) for k in config.FTI_FIELDS}
         z["objectid"] = z["objectid"] or f.get("id")
         z["geom"] = transform.to_ewkt(f.get("geometry"))
