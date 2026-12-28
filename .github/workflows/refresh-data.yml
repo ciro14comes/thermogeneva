@@ -13,6 +13,7 @@ name: Refresh data
 on:
   schedule:
     - cron: "17 4 * * 1"   # lunedì 04:17 UTC (≈ 06:17 a Ginevra in estate)
+    - cron: "17 4 * * 4"   # giovedì: seconda occasione se lunedì il SITG non rispondeva (ricaricare dati uguali non cambia nulla)
   workflow_dispatch:
     inputs:
       force:
